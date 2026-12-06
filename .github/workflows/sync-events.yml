@@ -34,7 +34,7 @@ jobs:
             echo "build=1" >> "$GITHUB_OUTPUT"
           fi
       # un push fait avec GITHUB_TOKEN peut ne pas déclencher le build Pages ; lancement manuel et passage de nuit le relancent toujours
-      - if: steps.sync.outputs.build == '1' || github.event_name == 'workflow_dispatch' || github.event.schedule == '5 3 * * *'
+      - if: always() && (steps.sync.outputs.build == '1' || github.event_name == 'workflow_dispatch' || github.event.schedule == '5 3 * * *')
         run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
         env:
           GH_TOKEN: ${{ github.token }}
