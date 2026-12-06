@@ -45,18 +45,27 @@ Rendez-vous sur notre serveur Discord : [https://discord.com/invite/3zKxVZG](htt
 """
 
 
-def fetch(today, attempts=3):
+def fetch_page(today, page, attempts=3):
     # Le serveur peut mettre ~60 s à se réveiller.
     for i in range(attempts):
         try:
-            with urllib.request.urlopen(API + today, timeout=120) as r:
-                data = json.load(r)["data"]
-            assert isinstance(data, list)
-            return data
+            with urllib.request.urlopen(f"{API}{today}&pagination[page]={page}", timeout=120) as r:
+                body = json.load(r)
+            assert isinstance(body["data"], list)
+            return body["data"], body["meta"]["pagination"]["pageCount"]
         except Exception as e:
             print(f"tentative {i + 1}/{attempts} échouée : {e}", file=sys.stderr)
             time.sleep(5)
     sys.exit("API Strapi injoignable : rien n'est écrit")
+
+
+def fetch(today):
+    events, page, count = [], 1, 1
+    while page <= count:
+        data, count = fetch_page(today, page)
+        events += data
+        page += 1
+    return events
 
 
 def is_hacksxb(ev):
@@ -113,9 +122,15 @@ def sync(events, posts_dir, now, dry_run):
             continue
         name, text = render(ev, now)
         known[day] = name  # deux événements Strapi le même jour : un seul post
-        print(f"{'créerait' if dry_run else 'crée'} {name}")
-        if not dry_run:
-            (posts_dir / name).write_text(text, encoding="utf-8")
+        if dry_run:
+            print(f"créerait {name}")
+        else:
+            try:
+                with open(posts_dir / name, "x", encoding="utf-8") as f:
+                    f.write(text)
+                print(f"crée {name}")
+            except FileExistsError:
+                print(f"skip {day} : {name} existe déjà (event_date modifié ?)")
 
 
 def self_test():
