@@ -19,7 +19,15 @@ description: "Le HackSXB est une communauté particulièrement active qui mobili
   <div class="col-md-4 blog-sidebar">
     <div class="sidebar-module sidebar-module-inset" style="padding-bottom: 0;">
       <h4 class="sidebar-calendar-title"><i class="fa fa-calendar"></i> &nbsp;Derniers événements</h4>
-      {% for post in site.categories.events limit:1 %}
+      {% comment %} prochain événement par event_date (les posts synchronisés partagent parfois la même date de publication) {% endcomment %}
+      {% assign now = site.time | date: "%s" | plus: 0 %}
+      {% assign best_t = 99999999999 %}
+      {% assign post = site.categories.events | first %}
+      {% for p in site.categories.events %}
+        {% assign t = p.event_date | date: "%s" | plus: 0 %}
+        {% if t >= now and t < best_t %}{% assign post = p %}{% assign best_t = t %}{% endif %}
+      {% endfor %}
+      {% if post %}
       <p class="sidebar-calendar-event"><a href="{{ post.url | prepend: site.url }}" title="{{ post.title }}"><strong>{{ post.title }}</strong></a></p>
       <p class="sidebar-calendar-info"><i class="fa fa-clock-o"> &nbsp;</i>{{ post.event_info }}</p>
         {% if post.event_location && post.event_location != "" %}
@@ -40,7 +48,7 @@ description: "Le HackSXB est une communauté particulièrement active qui mobili
         </div>
         {% endif %}
       </div>
-      {% endfor %}
+      {% endif %}
     </div>
     <div class="row">
       <div class="col-xs-12 nopadding text-center">

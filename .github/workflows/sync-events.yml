@@ -21,6 +21,7 @@ jobs:
       - run: python3 scripts/sync_events.py --self-test
       - run: python3 scripts/sync_events.py
       - name: Commit et push s'il y a des nouveaux posts
+        id: sync
         run: |
           if [ -n "$(git status --porcelain events/_posts)" ]; then
             git config user.name "github-actions[bot]"
@@ -28,8 +29,10 @@ jobs:
             git add events/_posts
             git commit -m "Ajoute les événements HackSXB depuis Strapi"
             git push
-            # un push fait avec GITHUB_TOKEN peut ne pas déclencher le build Pages
-            gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+            echo "build=1" >> "$GITHUB_OUTPUT"
           fi
+      # un push fait avec GITHUB_TOKEN peut ne pas déclencher le build Pages ; un lancement manuel le relance toujours
+      - if: steps.sync.outputs.build == '1' || github.event_name == 'workflow_dispatch'
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
         env:
           GH_TOKEN: ${{ github.token }}
