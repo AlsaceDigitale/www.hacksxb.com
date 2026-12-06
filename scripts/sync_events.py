@@ -87,8 +87,8 @@ def paris_dt(start_date, start_time):
 def render(ev, now):
     ev_dt = paris_dt(ev["startDate"], ev["startTime"])
     location = (ev.get("place") or "").split(",")[0].strip()
-    if re.search(r"[:#'\"]", location):
-        location = json.dumps(location, ensure_ascii=False)
+    # Strapi content lands raw in YAML and HTML: drop control chars and markup, always quote
+    location = json.dumps(re.sub(r"[\x00-\x1f<>&]", "", location), ensure_ascii=False)
     fm = (
         "---\nlayout: post\ntitle: \"HackSXB\"\n"
         f"date: '{now:%Y-%m-%d %H:%M:%S %z}'\n"
@@ -141,7 +141,7 @@ def self_test():
     name, text = render(new, now)
     assert name == "2027-01-29-hacksxb-2027-01-29.markdown"
     assert "event_date: '2027-01-29 19:00:00 +0100'" in text
-    assert "event_location: Digital Village\n" in text and "event_info: Le vendredi 29 janvier\n" in text
+    assert 'event_location: "Digital Village"\n' in text and "event_info: Le vendredi 29 janvier\n" in text
 
     with tempfile.TemporaryDirectory() as d:
         d = Path(d)
