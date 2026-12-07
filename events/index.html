@@ -8,7 +8,9 @@ description: "Découvrez les prochains rendez-vous de la communauté de dévelop
   <div class="col-md-8 nopadding blog-main">
     <h1 class="page-header">Événements</h1>
 
-    {% for post in site.categories.events %}
+    {% comment %} tri par date d'événement (chaînes AAAA-MM-JJ, tri lexical = chronologique) {% endcomment %}
+    {% assign events = site.categories.events | sort: "event_date" | reverse %}
+    {% for post in events %}
     <div class="blog-post">
       <h2 class="blog-post-title"><a href="{{ post.url | prepend: site.url }}" title="{{ post.title }}"><i class="fa fa-calendar"></i></a> &nbsp;<a href="{{ post.url | prepend: site.url }}" title="{{ post.title }}">{{ post.title }}</a></h2>
       {% if post.event_location %}
