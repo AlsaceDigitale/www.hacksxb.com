@@ -1,0 +1,40 @@
+name: Synchroniser les événements HackSXB
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+    # rebuild quotidien : l'accueil passe au prochain événement (site.time) et un build raté est rattrapé
+    - cron: '5 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: sync-events
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/sync_events.py --self-test
+      - run: python3 scripts/sync_events.py
+      - name: Commit et push s'il y a des nouveaux posts
+        id: sync
+        run: |
+          if [ -n "$(git status --porcelain events/_posts)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add events/_posts
+            git commit -m "Ajoute les événements HackSXB depuis Strapi"
+            git push
+            echo "build=1" >> "$GITHUB_OUTPUT"
+          fi
+      # un push fait avec GITHUB_TOKEN peut ne pas déclencher le build Pages ; lancement manuel et passage de nuit le relancent toujours
+      - if: always() && (steps.sync.outputs.build == '1' || github.event_name == 'workflow_dispatch' || github.event.schedule == '5 3 * * *')
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+        env:
+          GH_TOKEN: ${{ github.token }}
