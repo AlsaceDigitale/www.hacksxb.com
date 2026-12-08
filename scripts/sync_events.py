@@ -97,6 +97,11 @@ def blocks_to_markdown(blocks):
         elif b.get("type") == "heading":
             text = line(kids)
             text = "#" * min(max(b.get("level") or 3, 3), 6) + " " + text if text else ""
+        elif b.get("type") == "image":
+            img = b.get("image") if isinstance(b.get("image"), dict) else {}
+            url = safe_url(img.get("url")) or ""
+            alt = re.sub(r"[\[\]{}<>&\\]", "", str(img.get("alternativeText") or ""))
+            text = f"![{alt}]({url})" if url.lower().startswith("https://") else ""
         elif b.get("type") == "quote":
             text = line(kids)
             text = "> " + text if text else ""
@@ -243,6 +248,8 @@ def self_test():
         "1. a\n\ngarde le texte")
     assert blocks_to_markdown([para(txt("<script>alert(1)</script> & co"))]) == "&lt;script&gt;alert(1)&lt;/script&gt; &amp; co"
     assert blocks_to_markdown([para(txt("- pas une liste"))]) == "\\- pas une liste"
+    assert blocks_to_markdown([{"type": "image", "image": {"url": "https://s3/a.jpg", "alternativeText": "x]{y}"}}]) == "![xy](https://s3/a.jpg)"
+    assert blocks_to_markdown([{"type": "image", "image": {"url": "javascript:x"}}]) == ""
     inj = blocks_to_markdown([para(txt("{{ site.x }} {% raw %} x{: onclick=\"a\"}"))])
     assert "{" not in inj and "}" not in inj, inj
     js = para({"type": "link", "url": "javascript:alert(1)", "children": [txt("clic")]})

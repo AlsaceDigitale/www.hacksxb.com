@@ -22,7 +22,7 @@ description: "Le HackSXB est une communauté particulièrement active qui mobili
       {% comment %} prochain événement par event_date (les posts synchronisés partagent parfois la même date de publication) {% endcomment %}
       {% assign now = site.time | date: "%s" | plus: 0 %}
       {% assign best_t = 99999999999 %}
-      {% assign post = site.categories.events | first %}
+      {% assign post = site.categories.events | sort: "event_date" | last %}
       {% for p in site.categories.events %}
         {% assign t = p.event_date | date: "%s" | plus: 0 %}
         {% if t >= now and t < best_t %}{% assign post = p %}{% assign best_t = t %}{% endif %}
