@@ -160,19 +160,44 @@ def paris_dt(start_date, start_time):
     return datetime.fromisoformat(f"{start_date}T{start_time[:8]}").replace(tzinfo=PARIS)
 
 
+def pick_registration(ev):
+    """URL http(s) d'inscription : HelloAsso en priorité, sinon la première."""
+    urls = [u for i in ev.get("inscription") or [] if isinstance(i, dict)
+            for u in [safe_url(i.get("url"))] if u and u.lower().startswith("http")]
+    return next((u for u in urls if re.match(r"https?://(www\.)?helloasso\.com/", u, re.I)), urls[0] if urls else None)
+
+
+def update_registration(path, url, dry_run):
+    """Seul champ mis à jour après création, et seulement dans un post marqué source: strapi."""
+    text = path.read_text(encoding="utf-8")
+    head, sep, rest = text.partition("\n---\n")  # front matter = avant le second ---
+    if not url or not re.search(r"^source: strapi$", head, re.M):
+        return False
+    new = f"event_registration: {json.dumps(url)}"
+    if re.search(r"^event_registration:.*$", head, re.M):
+        head2 = re.sub(r"^event_registration:.*$", lambda _: new, head, count=1, flags=re.M)
+    else:
+        head2 = head + "\n" + new
+    if head2 == head:
+        return False
+    if not dry_run:
+        path.write_text(head2 + sep + rest, encoding="utf-8")
+    return True
+
+
 def render(ev, now):
     ev_dt = paris_dt(ev["startDate"], ev["startTime"])
     location = (ev.get("place") or "").split(",")[0].strip()
     # Strapi content lands raw in YAML and HTML: drop control chars and markup, always quote
     location = json.dumps(re.sub(r"[\x00-\x1f<>&]", "", location), ensure_ascii=False)
-    registration = next((u for i in ev.get("inscription") or [] if isinstance(i, dict)
-                         for u in [safe_url(i.get("url"))] if u and u.lower().startswith("http")), None)
+    registration = pick_registration(ev)
     fm = (
         "---\nlayout: post\ntitle: \"HackSXB\"\n"
         f"date: '{now:%Y-%m-%d %H:%M:%S %z}'\n"
         f"event_date: '{ev_dt:%Y-%m-%d %H:%M:%S %z}'\n"
         f"event_info: {event_info(ev_dt)}\n"
         f"event_location: {location}\n"
+        "source: strapi\n"
         + (f"event_registration: {json.dumps(registration)}\n" if registration else "")
         + "---\n\n\n"
     )
@@ -187,7 +212,10 @@ def sync(events, posts_dir, now, dry_run):
     for ev in hack:
         day = ev["startDate"]
         if day in known:
-            print(f"skip {day} : déjà présent ({known[day]})")
+            if update_registration(posts_dir / known[day], pick_registration(ev), dry_run):
+                print(f"inscription mise à jour {day} ({known[day]})")
+            else:
+                print(f"skip {day} : déjà présent ({known[day]})")
             continue
         if not ev.get("startTime"):
             print(f"skip {day} : startTime manquante")
@@ -265,6 +293,19 @@ def self_test():
     assert 'event_registration: "https://d.com/e/1"\n' in render(ins("javascript:x", "https://d.com/e/1", "https://z.fr"), now)[1]
     assert "event_registration" not in render(ins("javascript:x", "mailto:a@b.fr"), now)[1]
     assert "event_registration" not in render(new, now)[1]
+    assert pick_registration(ins("https://discord.com/e/1", "https://www.helloasso.com/a/b")) == "https://www.helloasso.com/a/b"
+    # mise à jour du seul lien, et seulement sur un post source: strapi
+    with tempfile.TemporaryDirectory() as tmp:
+        d = Path(tmp)
+        name, text = render(ins("https://discord.com/e/1"), now)
+        (d / name).write_text(text.replace("\n\n\n", "\n\n\nCORPS ÉDITÉ\n", 1))
+        (d / "2027-02-26-main.markdown").write_text("---\nevent_date: '2027-02-26 19:00:00 +0100'\n---\nmain\n")
+        hello = "https://www.helloasso.com/associations/alsace-digitale/evenements/x"
+        sync([ins("https://discord.com/e/1", hello), dict(ins(hello), startDate="2027-02-26")], d, now, dry_run=False)
+        t = (d / name).read_text()
+        assert f'event_registration: "{hello}"' in t and "discord.com/e/1" not in t and "CORPS ÉDITÉ" in t, t
+        assert "helloasso" not in (d / "2027-02-26-main.markdown").read_text()
+        assert not update_registration(d / name, hello, False)  # déjà à jour
 
     with tempfile.TemporaryDirectory() as d:
         d = Path(d)

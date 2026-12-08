@@ -5,6 +5,7 @@ date: '2026-12-08 10:04:57 +0100'
 event_date: '2026-12-18 19:00:00 +0100'
 event_info: Le vendredi 18 décembre
 event_location: "Digital Village"
+source: strapi
 event_registration: "https://discord.com/events/690666933883895908/1579611097730916382"
 ---
 
