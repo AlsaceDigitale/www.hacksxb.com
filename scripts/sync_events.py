@@ -62,7 +62,9 @@ def inline(nodes):
         if not isinstance(n, dict):
             continue
         if n.get("type") == "text":
-            t = html.escape(str(n.get("text", "")), quote=False).replace("\n", "  \n")
+            # accolades en entités : ni Liquid ({{ }}, {% %}) ni attribut kramdown ({: …})
+            t = html.escape(str(n.get("text", "")), quote=False).replace("{", "&#123;").replace("}", "&#125;")
+            t = t.replace("\n", "  \n")
             t = re.sub(r"([\\`*_\[\]])", r"\\\1", t)
             core = t.strip()
             mark = ("**" if n.get("bold") else "") + ("*" if n.get("italic") else "")
@@ -241,6 +243,8 @@ def self_test():
         "1. a\n\ngarde le texte")
     assert blocks_to_markdown([para(txt("<script>alert(1)</script> & co"))]) == "&lt;script&gt;alert(1)&lt;/script&gt; &amp; co"
     assert blocks_to_markdown([para(txt("- pas une liste"))]) == "\\- pas une liste"
+    inj = blocks_to_markdown([para(txt("{{ site.x }} {% raw %} x{: onclick=\"a\"}"))])
+    assert "{" not in inj and "}" not in inj, inj
     js = para({"type": "link", "url": "javascript:alert(1)", "children": [txt("clic")]})
     assert blocks_to_markdown([js]) == "clic"
     for vide in (None, [], [para(txt(""))], [para(txt("  "))], "texte"):
