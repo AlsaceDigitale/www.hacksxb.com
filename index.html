@@ -7,6 +7,7 @@ description: "Le HackSXB est une communauté particulièrement active qui mobili
 <div class="row">
   <div class="col-md-8 blog-main nopadding">
     <h1 class="page-header"><strong>HackSXB</strong>, la communauté de développeurs et makers à Strasbourg portée par <a href="http://alsacedigitale.org" target="_blank">Alsace Digitale</a></h1> 
+    <p class="discord-cta text-center"><a class="btn btn-primary btn-lg" href="https://discord.com/invite/3zKxVZG" target="_blank" rel="noopener"><i class="fa fa-comments"></i> &nbsp;Rejoindre le Discord</a><br><small><a href="https://www.facebook.com/groups/402624123157676/" target="_blank" rel="noopener">ou le groupe Facebook de la communauté</a></small></p>
     {% capture include_intro %}{% include intro.md %}{% endcapture %}
     {{ include_intro | markdownify }}
     <div class="blog-photogrid">
@@ -18,15 +19,15 @@ description: "Le HackSXB est une communauté particulièrement active qui mobili
   </div>
   <div class="col-md-4 blog-sidebar">
     <div class="sidebar-module sidebar-module-inset" style="padding-bottom: 0;">
-      <h4 class="sidebar-calendar-title"><i class="fa fa-calendar"></i> &nbsp;Derniers événements</h4>
       {% comment %} prochain événement par event_date (les posts synchronisés partagent parfois la même date de publication) {% endcomment %}
       {% assign now = site.time | date: "%s" | plus: 0 %}
       {% assign best_t = 99999999999 %}
-      {% assign post = site.categories.events | first %}
+      {% assign post = site.categories.events | sort: "event_date" | last %}
       {% for p in site.categories.events %}
         {% assign t = p.event_date | date: "%s" | plus: 0 %}
         {% if t >= now and t < best_t %}{% assign post = p %}{% assign best_t = t %}{% endif %}
       {% endfor %}
+      <h4 class="sidebar-calendar-title"><i class="fa fa-calendar"></i> &nbsp;{% if best_t < 99999999999 %}Prochain événement{% else %}Dernier événement{% endif %}</h4>
       {% if post %}
       <p class="sidebar-calendar-event"><a href="{{ post.url | prepend: site.url }}" title="{{ post.title }}"><strong>{{ post.title }}</strong></a></p>
       <p class="sidebar-calendar-info"><i class="fa fa-clock-o"> &nbsp;</i>{{ post.event_info }}</p>
