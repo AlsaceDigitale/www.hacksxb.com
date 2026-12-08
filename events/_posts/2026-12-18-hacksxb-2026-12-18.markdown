@@ -1,12 +1,15 @@
 ---
 layout: post
-title: "HackSXB"
+title: "HackSXB #151 - Joyeux Noël !"
 date: '2026-12-08 10:04:57 +0100'
 event_date: '2026-12-18 19:00:00 +0100'
 event_info: Le vendredi 18 décembre
 event_location: "Digital Village"
+event_registration: "https://discord.com/events/690666933883895908/1579611097730916382"
 ---
 
+
+Venez nous voir pour la dernière de l'année. Vin chaud maison au programme :) On aura nos amis d'Achencraft aussi !
 
 **HackSXB** est une soirée axée sur vos projets du moment, où on parle bidouille, hacking, projets du futur.
 
@@ -21,5 +24,3 @@ Vous pouvez au choix :
 Tout le monde est le/la bienvenu(e), sans distinction de genre ou d'orientation de système d'exploitation.
 
 Une petite collation est prévue mais toute contribution à manger/boire est la bienvenue !
-
-Rendez-vous sur notre serveur Discord : [https://discord.com/invite/3zKxVZG](https://discord.com/invite/3zKxVZG)
